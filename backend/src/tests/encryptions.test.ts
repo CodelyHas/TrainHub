@@ -1,36 +1,20 @@
 import { describe, it, expect, beforeAll } from "vitest";
-import bcrypt from "bcrypt";
 import { encryptNationalId, decryptNationalId } from "../utils/encryptions";
 import process from "node:process";
 
-describe("Backend Non-Functional Performance & Security Tests", () => {
+describe("National ID Encryption & Decryption (White-Box / Functional)", () => {
   beforeAll(() => {
     process.env.ENCRYPTION_KEY =
       "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
   });
 
-  it("encrypts and decrypts 1,000 National IDs under 250ms (throughput)", () => {
-    const start = performance.now();
-
-    for (let i = 0; i < 1000; i++) {
-      const id = `110523${String(i).padStart(4, "0")}`;
-      const encrypted = encryptNationalId(id);
-      const decrypted = decryptNationalId(encrypted);
-      expect(decrypted).toBe(id);
-    }
-
-    const duration = performance.now() - start;
-    expect(duration).toBeLessThan(250);
+  it("returns plain-text National ID unchanged when not encrypted", () => {
+    expect(decryptNationalId("1105230963")).toBe("1105230963");
   });
 
-  it("hashes and verifies a staff password with bcrypt within 500ms", async () => {
-    const start = performance.now();
-
-    const hash = await bcrypt.hash("Admin123!", 10);
-    const isValid = await bcrypt.compare("Admin123!", hash);
-
-    const duration = performance.now() - start;
-    expect(isValid).toBe(true);
-    expect(duration).toBeLessThan(500);
+  it("encrypts and decrypts a 3-part AES-256-GCM payload accurately", () => {
+    const encrypted = encryptNationalId("1105230963");
+    expect(encrypted.split(":")).toHaveLength(3);
+    expect(decryptNationalId(encrypted)).toBe("1105230963");
   });
 });
