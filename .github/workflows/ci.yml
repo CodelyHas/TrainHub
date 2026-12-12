@@ -1,0 +1,42 @@
+name: TrainHub CI Automated Testing
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+
+jobs:
+  automated-tests:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install & Test Backend (Functional + Performance)
+        working-directory: ./backend
+        run: |
+          npm ci
+          npx vitest run --reporter=default --reporter=junit --outputFile=backend-test-report.xml
+
+      - name: Install, Test & Build Frontend (Functional + Build)
+        working-directory: ./frontend
+        run: |
+          npm ci
+          npx vitest run --reporter=default --reporter=junit --outputFile=frontend-test-report.xml
+          npm run build
+
+      - name: Upload Automated Test Reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: trainhub-test-reports
+          path: |
+            backend/backend-test-report.xml
+            frontend/frontend-test-report.xml
